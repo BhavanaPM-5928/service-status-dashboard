@@ -20,49 +20,54 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Check required files exist and are non-empty
         run: |
-          for file in site/index.html site/styles.css site/app.js; do
+          for file in index.html styles.css app.js; do
             if [ ! -s "$file" ]; then
               echo "ERROR: $file is missing or empty"
               exit 1
             fi
           done
-          echo "All required site files exist and are non-empty."
+          echo "All required files exist and are non-empty."
 
       - name: Validate HTML required heading and form ID
         run: |
-          grep -q "Service Status Dashboard" site/index.html || {
-            echo "ERROR: Heading 'Service Status Dashboard' not found in site/index.html"
+          grep -q "Service Status Dashboard" index.html || {
+            echo "ERROR: Heading 'Service Status Dashboard' not found in index.html"
             exit 1
           }
-          grep -q 'id="incident-form"' site/index.html || {
-            echo "ERROR: Form with id='incident-form' not found in site/index.html"
+
+          grep -q 'id="incident-form"' index.html || {
+            echo "ERROR: Form with id='incident-form' not found in index.html"
             exit 1
           }
+
           echo "HTML structure checks passed."
 
       - name: Check JavaScript syntax
         run: |
-          node --check site/app.js
+          node --check app.js
           echo "JavaScript syntax check passed."
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: .
 
   deploy:
     needs: validate
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
